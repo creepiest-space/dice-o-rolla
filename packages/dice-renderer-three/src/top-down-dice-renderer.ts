@@ -31,6 +31,7 @@ import {
 import type { ThreeRendererOptions } from './renderer-options.js';
 import { TopDownCamera, type TopDownCameraOptions } from './top-down-camera.js';
 import { applyInterpolatedTransform } from './transform.js';
+import { TrayRim } from './tray-frame.js';
 import {
   fitViewportToLimits,
   resolveViewportLimits,
@@ -58,6 +59,7 @@ export class TopDownDiceRenderer implements DiceRenderer {
   #floorGeometry: PlaneGeometry | undefined;
   #floorMaterial: ShadowMaterial | undefined;
   #keyLight: DirectionalLight | undefined;
+  #rim: TrayRim | undefined;
   #resizeObserver: ResizeObserver | undefined;
   #destroyed = false;
 
@@ -68,8 +70,8 @@ export class TopDownDiceRenderer implements DiceRenderer {
       typeof options.materialProvider === 'function' ? undefined : options.materialProvider;
     this.#meshFactory = new ThreeDiceMeshFactory(this.#materialProvider);
     this.#viewportLimits = resolveViewportLimits(options);
-    this.#trayWidth = options.trayWidth ?? 10;
-    this.#trayDepth = options.trayDepth ?? 10;
+    this.#trayWidth = options.trayFrame?.width ?? options.trayWidth ?? 10;
+    this.#trayDepth = options.trayFrame?.depth ?? options.trayDepth ?? 10;
     this.#theme = {
       material: options.material ?? DEFAULT_THREE_THEME.material,
       bodyColor: options.bodyColor ?? DEFAULT_THREE_THEME.bodyColor,
@@ -103,12 +105,22 @@ export class TopDownDiceRenderer implements DiceRenderer {
     keyLight.shadow.camera.top = shadowExtent;
     keyLight.shadow.camera.bottom = -shadowExtent;
     scene.add(floor, ambientLight, keyLight);
+    this.#scene = scene;
+    this.#floorGeometry = floorGeometry;
+    this.#floorMaterial = floorMaterial;
+    this.#keyLight = keyLight;
+
+    if (this.#options.trayFrame !== undefined) {
+      this.#rim = new TrayRim(this.#options.trayFrame);
+      scene.add(this.#rim.value);
+    }
 
     const renderer = new WebGLRenderer({
       antialias: this.#options.antialias ?? true,
       alpha: true,
       powerPreference: 'high-performance',
     });
+    this.#renderer = renderer;
     if (typeof this.#options.materialProvider === 'function') {
       this.#materialProvider = this.#options.materialProvider(renderer);
       this.#meshFactory = new ThreeDiceMeshFactory(this.#materialProvider);
@@ -118,12 +130,7 @@ export class TopDownDiceRenderer implements DiceRenderer {
     renderer.shadowMap.type = PCFShadowMap;
     this.#container.append(renderer.domElement);
 
-    this.#scene = scene;
     this.#camera = camera;
-    this.#renderer = renderer;
-    this.#floorGeometry = floorGeometry;
-    this.#floorMaterial = floorMaterial;
-    this.#keyLight = keyLight;
     this.#resizeToContainer();
 
     if ((this.#options.observeResize ?? true) && typeof ResizeObserver !== 'undefined') {
@@ -199,6 +206,7 @@ export class TopDownDiceRenderer implements DiceRenderer {
     this.#camera?.resize(viewport.width, viewport.height);
     this.#renderer?.setPixelRatio(viewport.pixelRatio);
     this.#renderer?.setSize(viewport.width, viewport.height, false);
+    if (this.#rim !== undefined) this.#renderer?.render(this.#scene!, this.#camera!.value);
   }
 
   setTheme(theme: RendererTheme): void {
@@ -217,10 +225,15 @@ export class TopDownDiceRenderer implements DiceRenderer {
   clear(): void {
     this.#assertAlive();
     for (const id of this.#entries.keys()) this.removeDie(id);
+    if (this.#rim !== undefined && this.#scene !== undefined && this.#camera !== undefined) {
+      this.#renderer?.render(this.#scene, this.#camera.value);
+    }
   }
 
   destroy(): void {
     if (this.#destroyed) return;
+    this.#rim?.dispose();
+    this.#rim = undefined;
     this.clear();
     this.#resizeObserver?.disconnect();
     this.#keyLight?.dispose();

@@ -1,6 +1,7 @@
 import type { DiceEngine } from '@dice-o-rolla/dice-engine';
 import {
   createDefaultDiceEngine,
+  preloadDefaultDiceEngine,
   type DefaultDiceEngineOptions,
 } from '@dice-o-rolla/dice-engine/browser';
 import {
@@ -60,3 +61,8 @@ validateSurfaceUvs(D6_DEFINITION, surfaceUvs);
 declare const provider: ThreeFaceMaterialProvider;
 const optionalUvs: SurfaceUvMap | undefined = provider.getSurfaceUvs?.(D6_DEFINITION);
 void optionalUvs;
+
+void (preloadDefaultDiceEngine() satisfies Promise<void>);
+
+void createDefaultDiceEngine({ ...options, renderer: { trayView: 'top-down' } });
+void createDefaultDiceEngine({ ...options, renderer: { trayView: 'perspective' } });

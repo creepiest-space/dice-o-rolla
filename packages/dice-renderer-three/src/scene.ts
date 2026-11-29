@@ -7,15 +7,29 @@ import {
   PerspectiveCamera,
   PlaneGeometry,
   Scene,
+  Vector3,
 } from 'three';
+
+import { fitTrayFrame, type TrayFrameOptions } from './tray-frame.js';
+
+const CAMERA_DIRECTION = new Vector3(7, 8, 9);
+// Keep the incline while aligning the tray width with the viewport.
+const TRAY_CAMERA_DIRECTION = new Vector3(0, CAMERA_DIRECTION.y, Math.hypot(7, 9));
 
 export class ThreeScene {
   readonly value = new Scene();
-  readonly #floorGeometry = new PlaneGeometry(20, 20);
+  readonly #floorGeometry: PlaneGeometry;
   readonly #floorMaterial = new MeshStandardMaterial({ color: 0x20242b, roughness: 0.9 });
   readonly #lighting: ThreeLighting;
 
-  constructor() {
+  constructor(tray?: TrayFrameOptions) {
+    this.#floorGeometry =
+      tray === undefined
+        ? new PlaneGeometry(20, 20)
+        : new PlaneGeometry(
+            tray.width + 2 * tray.wallThickness,
+            tray.depth + 2 * tray.wallThickness,
+          );
     this.value.background = new Color(0x101318);
     const floor = new Mesh(this.#floorGeometry, this.#floorMaterial);
     floor.rotation.x = -Math.PI / 2;
@@ -33,14 +47,19 @@ export class ThreeScene {
 }
 
 export class ThreeCamera {
-  readonly value = new PerspectiveCamera(42, 1, 0.1, 100);
+  readonly value: PerspectiveCamera;
 
-  constructor() {
-    this.value.position.set(7, 8, 9);
+  constructor(private readonly tray?: TrayFrameOptions) {
+    this.value = new PerspectiveCamera(tray === undefined ? 42 : 25, 1, 0.1, 100);
+    this.value.position.copy(CAMERA_DIRECTION);
     this.value.lookAt(0, 0.8, 0);
   }
 
   resize(width: number, height: number): void {
+    if (this.tray !== undefined) {
+      fitTrayFrame(this.value, this.tray, TRAY_CAMERA_DIRECTION, width / height);
+      return;
+    }
     this.value.aspect = width / height;
     this.value.updateProjectionMatrix();
   }

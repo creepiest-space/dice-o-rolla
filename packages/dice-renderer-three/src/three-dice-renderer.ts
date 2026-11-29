@@ -22,6 +22,7 @@ import {
 import type { ThreeRendererOptions } from './renderer-options.js';
 import { ThreeCamera, ThreeScene } from './scene.js';
 import { applyInterpolatedTransform } from './transform.js';
+import { TrayRim, type TrayFrameOptions } from './tray-frame.js';
 import {
   fitViewportToLimits,
   resolveViewportLimits,
@@ -29,7 +30,9 @@ import {
   type ViewportLimits,
 } from './viewport-limits.js';
 
-export interface ThreeDiceRendererOptions extends ThreeRendererOptions {}
+export interface ThreeDiceRendererOptions extends ThreeRendererOptions {
+  readonly trayFrame?: TrayFrameOptions;
+}
 
 export class ThreeDiceRenderer implements DiceRenderer {
   readonly #container: HTMLElement;
@@ -44,6 +47,7 @@ export class ThreeDiceRenderer implements DiceRenderer {
   #scene: ThreeScene | undefined;
   #camera: ThreeCamera | undefined;
   #renderer: WebGLRenderer | undefined;
+  #rim: TrayRim | undefined;
   #resizeObserver: ResizeObserver | undefined;
   #destroyed = false;
 
@@ -66,13 +70,19 @@ export class ThreeDiceRenderer implements DiceRenderer {
   initialize(): void {
     this.#assertAlive();
     if (this.#renderer !== undefined) return;
-    const scene = new ThreeScene();
-    const camera = new ThreeCamera();
+    const scene = new ThreeScene(this.#options.trayFrame);
+    this.#scene = scene;
+    const camera = new ThreeCamera(this.#options.trayFrame);
+    if (this.#options.trayFrame !== undefined) {
+      this.#rim = new TrayRim(this.#options.trayFrame);
+      scene.value.add(this.#rim.value);
+    }
     const renderer = new WebGLRenderer({
       antialias: this.#options.antialias ?? true,
       alpha: true,
       powerPreference: 'high-performance',
     });
+    this.#renderer = renderer;
     if (typeof this.#options.materialProvider === 'function') {
       this.#materialProvider = this.#options.materialProvider(renderer);
       this.#meshFactory = new ThreeDiceMeshFactory(this.#materialProvider);
@@ -80,9 +90,7 @@ export class ThreeDiceRenderer implements DiceRenderer {
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = PCFShadowMap;
     this.#container.append(renderer.domElement);
-    this.#scene = scene;
     this.#camera = camera;
-    this.#renderer = renderer;
     this.#resizeToContainer();
 
     if ((this.#options.observeResize ?? true) && typeof ResizeObserver !== 'undefined') {
@@ -157,6 +165,7 @@ export class ThreeDiceRenderer implements DiceRenderer {
     this.#camera?.resize(viewport.width, viewport.height);
     this.#renderer?.setPixelRatio(viewport.pixelRatio);
     this.#renderer?.setSize(viewport.width, viewport.height, false);
+    if (this.#rim !== undefined) this.#renderer?.render(this.#scene!.value, this.#camera!.value);
   }
 
   setTheme(theme: RendererTheme): void {
@@ -175,10 +184,15 @@ export class ThreeDiceRenderer implements DiceRenderer {
   clear(): void {
     this.#assertAlive();
     for (const id of this.#entries.keys()) this.removeDie(id);
+    if (this.#rim !== undefined && this.#scene !== undefined && this.#camera !== undefined) {
+      this.#renderer?.render(this.#scene.value, this.#camera.value);
+    }
   }
 
   destroy(): void {
     if (this.#destroyed) return;
+    this.#rim?.dispose();
+    this.#rim = undefined;
     this.clear();
     this.#resizeObserver?.disconnect();
     this.#resizeObserver = undefined;

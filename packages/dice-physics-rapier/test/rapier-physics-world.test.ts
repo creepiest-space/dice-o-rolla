@@ -125,3 +125,22 @@ describe('RapierPhysicsWorld', () => {
     expect(() => world.step(1 / 60)).toThrow('has been destroyed');
   });
 });
+
+test('a horizontal throw rebounds from the tray wall', async () => {
+  const world = await RapierPhysics.create({ gravity: { x: 0, y: 0, z: 0 } });
+  try {
+    configureTray(world);
+    const die = world.createDie(createD6Options('wall-rebound', 1));
+    die.applyImpulse({ x: 9, y: 0, z: 0 }, { x: 0, y: 0, z: 0 });
+    let rebounded = false;
+    for (let step = 0; step < 120; step += 1) {
+      world.step(1 / 120);
+      const state = die.getState();
+      expect(state.position.x).toBeLessThan(5);
+      if (state.linearVelocity.x < -0.1) rebounded = true;
+    }
+    expect(rebounded).toBeTrue();
+  } finally {
+    world.destroy();
+  }
+});

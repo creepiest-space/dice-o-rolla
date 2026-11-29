@@ -133,3 +133,24 @@ Current stable Chrome and Edge are the guaranteed browser family for `0.3`. Curr
 Safari are compatibility targets, but are not release-gated until their Playwright projects are
 enabled. Server-side rendering must not call the `/browser` factory; use the root entry with custom
 headless adapters instead.
+
+## Preloading browser dependencies
+
+Call `preloadDefaultDiceEngine()` when the application can start preparing for a roll before
+the rendering container is available. The promise resolves after the Rapier and Three.js adapters
+load and Rapier initializes its WASM module.
+
+```ts
+import {
+  createDefaultDiceEngine,
+  preloadDefaultDiceEngine,
+} from '@dice-o-rolla/dice-engine/browser';
+
+await preloadDefaultDiceEngine();
+// Once the application has mounted the container:
+const engine = await createDefaultDiceEngine({ container });
+```
+
+The factory also prepares the dependencies on demand. Concurrent calls share preparation,
+and each factory call creates its own physical world and WebGL renderer. The preload promise
+rejects if preparation fails. Handle that rejection when starting preparation in the background.

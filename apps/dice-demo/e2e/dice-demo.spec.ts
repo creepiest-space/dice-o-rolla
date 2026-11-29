@@ -109,20 +109,36 @@ test('captures and replays a deterministic simulation trace', async ({ page }) =
   const status = page.locator('#status');
   await expect(status).toHaveText('Classic throw ready');
 
-  await page.locator('#notation').fill('6d6');
-  await page.locator('#simulation-seed').fill('2026');
-  await page.locator('#simulate').click();
+  const captureAndReplay = async (view: string) => {
+    await page.locator('#tray-view').selectOption(view);
+    await expect(status).toHaveText('Classic throw ready');
+    await expect(page.locator('#tray canvas')).toHaveCount(1);
+    await page.locator('#notation').fill('6d6');
+    await page.locator('#simulation-seed').fill('2026');
+    await page.locator('#simulate').click();
 
-  await expect(status).toHaveText('Simulation captured — ready to replay');
-  await expect(page.locator('#trace-summary')).toHaveText(
-    /^Seed 2026 · 6 dice · \d+ frames · \d+ events · \d+\.\d{2} s · \d+(?:\.\d)? (?:KiB|MiB)$/,
-  );
-  await expect(page.locator('#result span').last()).toHaveText(/^(?:d6: [1-6] · ){5}d6: [1-6]$/);
-  await expect(page.locator('#replay')).toBeEnabled();
+    await expect(status).toHaveText('Simulation captured — ready to replay');
+    await expect(page.locator('#trace-summary')).toHaveText(
+      /^Seed 2026 · 6 dice · \d+ frames · \d+ events · \d+\.\d{2} s · \d+(?:\.\d)? (?:KiB|MiB)$/,
+    );
+    await expect(page.locator('#result span').last()).toHaveText(/^(?:d6: [1-6] · ){5}d6: [1-6]$/);
+    await expect(page.locator('#replay')).toBeEnabled();
 
-  await page.locator('#replay').click();
-  await expect(status).toHaveText('Replay complete', { timeout: 12_000 });
-  await expect(page.locator('#cancel-replay')).toBeDisabled();
+    await page.locator('#replay').click();
+    await expect(status).toHaveText('Replay complete', { timeout: 12_000 });
+    await expect(page.locator('#cancel-replay')).toBeDisabled();
+
+    const result = await page.locator('#result span').last().textContent();
+    const trace = await page.locator('#trace-summary').textContent();
+    return { result, trace };
+  };
+  const topDown = await captureAndReplay('top-down');
+  expect(await captureAndReplay('perspective')).toEqual(topDown);
+  await page.locator('#notation').fill('1d20');
+  await page.locator('#roll').click();
+  await expect(page.locator('#result span').last()).toHaveText(/^d20: \d+$/, {
+    timeout: 12_000,
+  });
 });
 
 test('loads KTX2 skin variants and Web Audio sprite banks from dice-assets', async ({
