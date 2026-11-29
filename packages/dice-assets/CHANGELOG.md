@@ -1,5 +1,14 @@
 # @dice-o-rolla/dice-assets
 
+## 0.6.0
+
+### Patch Changes
+
+- Updated dependencies [d011025]
+  - @dice-o-rolla/dice-renderer-three@0.6.0
+  - @dice-o-rolla/dice-geometry@0.6.0
+  - @dice-o-rolla/dice-renderer@0.6.0
+
 ## 0.5.1
 
 ### Patch Changes
