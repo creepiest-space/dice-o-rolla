@@ -1,5 +1,13 @@
 # @dice-o-rolla/dice-physics-rapier
 
+## 0.6.0
+
+### Patch Changes
+
+- d011025: Add optional browser dependency preloading and compact top-down and angled tray views with visible rims aligned to the physics walls. Allow Rapier WASM initialization to be retried after failure.
+- @dice-o-rolla/dice-core@0.6.0
+  - @dice-o-rolla/dice-physics@0.6.0
+
 ## 0.5.1
 
 ### Patch Changes
