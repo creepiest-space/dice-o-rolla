@@ -1,6 +1,11 @@
-import { PerspectiveCamera } from 'three';
+import { PerspectiveCamera, Vector3 } from 'three';
+
+import { fitTrayFrame, type TrayFrameOptions } from './tray-frame.js';
+
+const TOP_DOWN_DIRECTION = new Vector3(0, 1, 0);
 
 export interface TopDownCameraOptions {
+  readonly trayFrame?: TrayFrameOptions;
   readonly trayWidth?: number;
   readonly trayDepth?: number;
   readonly cameraFieldOfViewDegrees?: number;
@@ -17,8 +22,10 @@ export class TopDownCamera {
   readonly #trayDepth: number;
   readonly #fieldOfViewDegrees: number;
   readonly #padding: number;
+  readonly #trayFrame: TrayFrameOptions | undefined;
 
   constructor(options: TopDownCameraOptions = {}) {
+    this.#trayFrame = options.trayFrame;
     this.#trayWidth = positiveFinite(options.trayWidth ?? DEFAULT_TRAY_SIZE, 'trayWidth');
     this.#trayDepth = positiveFinite(options.trayDepth ?? DEFAULT_TRAY_SIZE, 'trayDepth');
     this.#fieldOfViewDegrees = options.cameraFieldOfViewDegrees ?? DEFAULT_FIELD_OF_VIEW_DEGREES;
@@ -40,6 +47,10 @@ export class TopDownCamera {
     positiveFinite(width, 'width');
     positiveFinite(height, 'height');
     const aspect = width / height;
+    if (this.#trayFrame !== undefined) {
+      fitTrayFrame(this.value, this.#trayFrame, TOP_DOWN_DIRECTION, aspect);
+      return;
+    }
     const visibleHeight = Math.max(this.#trayDepth, this.#trayWidth / aspect) * this.#padding;
     const cameraHeight = visibleHeight / (2 * Math.tan((this.#fieldOfViewDegrees * Math.PI) / 360));
 

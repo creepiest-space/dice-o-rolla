@@ -36,6 +36,7 @@ const traceSummary = element('trace-summary', HTMLOutputElement);
 const result = element('result', HTMLOutputElement);
 const status = element('status', HTMLParagraphElement);
 const theme = element('theme', HTMLSelectElement);
+const trayView = element('tray-view', HTMLSelectElement);
 const preset = element('preset', HTMLSelectElement);
 const assets = element('assets', HTMLSelectElement);
 const audio = element('audio', HTMLInputElement);
@@ -139,6 +140,7 @@ theme.addEventListener('change', () => {
   engine?.setTheme(selectedTheme());
 });
 
+trayView.addEventListener('change', () => void initializeEngine(toPreset(preset.value)));
 preset.addEventListener('change', () => void initializeEngine(toPreset(preset.value)));
 assets.addEventListener('change', () => {
   const activeEngine = engine;
@@ -181,6 +183,7 @@ async function initializeEngine(selectedPreset: PhysicsPreset): Promise<void> {
     const nextEngine = await createDefaultDiceEngine({
       container: tray,
       renderer: {
+        trayView: trayView.value === 'perspective' ? 'perspective' : 'top-down',
         materialProvider: (renderer) => {
           materialProvider = new ThreeAssetMaterialProvider(assetRegistry, {
             renderer,
@@ -381,6 +384,7 @@ function setEnabled(enabled: boolean): void {
   cancelReplayButton.disabled = true;
   simulationSeed.disabled = !enabled;
   theme.disabled = !enabled;
+  trayView.disabled = !enabled;
   preset.disabled = !enabled;
   assets.disabled = !enabled;
   audio.disabled = !enabled;
@@ -395,6 +399,7 @@ function setRolling(active: boolean): void {
   cancelReplayButton.disabled = !active || replayController === undefined;
   simulationSeed.disabled = active;
   theme.disabled = active;
+  trayView.disabled = active;
   preset.disabled = active;
   assets.disabled = active;
   for (const shortcut of shortcuts) shortcut.disabled = active;

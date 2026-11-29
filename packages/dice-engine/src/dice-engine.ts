@@ -43,6 +43,7 @@ import {
   RollTimeoutError,
   TraceLimitExceededError,
 } from './errors.js';
+import { DEFAULT_TRAY } from './tray-defaults.js';
 import type {
   DiceEngineEvents,
   DiceEngineFacade,
@@ -171,14 +172,6 @@ const DEFAULT_THROW = {
     y: { min: -3, max: 3 },
     z: { min: -3, max: 3 },
   },
-} as const;
-
-const DEFAULT_TRAY = {
-  width: 10,
-  depth: 10,
-  wallHeight: 6,
-  wallThickness: 0.25,
-  material: { friction: 0.8, restitution: 0.1 },
 } as const;
 
 const DEFAULT_DICE_MATERIAL = {

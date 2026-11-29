@@ -50,3 +50,11 @@ ratio at 2, and also support explicit `resize()` calls. Since `WebGLRenderer` re
 browser context, headless package tests cover mesh generation, both camera compositions, coordinate
 conventions, interpolation, and non-GPU scene lifecycle. Browser integration is exercised by the demo
 vertical slice.
+
+## Compact tray views
+
+Pass `renderer: { trayView: 'top-down' }` or `renderer: { trayView: 'perspective' }`
+to `createDefaultDiceEngine()` to frame the tray and show its rim. The camera uses the
+same tray dimensions as the physics world and adapts to the container. The rim's inner
+edges align with the physical walls. The visible rim is up to 0.2 world units high, while
+live rolls and simulations use the full configured wall height.
